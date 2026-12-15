@@ -3,6 +3,25 @@ import rclpy
 from geometry_msgs.msg import Twist
 from turtlesim.msg import Pose
 
+import math
+
+def init_globals():
+    # 1. Declare all variable names first (comma-separated)
+    global turn_step, distance, turn_gain, drive_gain
+    global phase, turn_goal, start_x, start_y, sides_done
+
+    # 2. Assign their values on separate lines
+    turn_step = math.pi / 2
+    distance = 3.0
+    turn_gain = 2.0
+    drive_gain = 1.5
+
+    phase = 'turn'
+    turn_goal = None
+    start_x = None
+    start_y = None
+    sides_done = 0
+
 def normalize_angle(angle):
     while angle > math.pi:
         angle -= 2.0 * math.pi
@@ -20,17 +39,6 @@ class Square:
         self.phase = 'turn'
         self.turn_goal = None
         self.sides_done = 0
-
-        turn_step = math.pi / 2
-        distance = 3.0
-        turn_gain = 2.0
-        drive_gain = 1.5
-
-        phase = 'turn'
-        turn_goal = None
-        start_x = None
-        start_y = None
-        sides_done = 0
 
     def on_pose(self, msg):
         self.pose['x'] = msg.x
@@ -83,3 +91,15 @@ class Square:
 
             if sides_done == 4:
                 break
+
+def main():
+    rclpy.init()
+    square = Square()
+    while rclpy.ok() and square.sides_done < 4:
+        rclpy.spin_once(square.node, timeout_sec=0.05)
+        square.step()
+    square.pub.publish(Twist())
+    square.node.destroy_node()
+    rclpy.shutdown()
+
+main()
