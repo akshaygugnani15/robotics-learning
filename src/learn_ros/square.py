@@ -85,7 +85,5 @@ node.get_logger().info(f"Closure error: {closure:.3f} units")
 
 pub.publish(Twist())
 
-
-pub.publish(Twist())
 node.destroy_node()
 rclpy.shutdown()
