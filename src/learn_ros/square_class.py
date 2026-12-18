@@ -2,6 +2,7 @@ import math
 import rclpy
 from geometry_msgs.msg import Twist
 from turtlesim.msg import Pose
+from rclpy.node import Node
 
 import math
 
@@ -12,11 +13,12 @@ def normalize_angle(angle):
         angle += 2.0 * math.pi
     return angle
 
-class Square:
+class Square(Node):
     def __init__(self):
-        self.node = rclpy.create_node('square_class')
-        self.pub = self.node.create_publisher(Twist, '/turtle1/cmd_vel', 10)
-        self.node.create_subscription(Pose, '/turtle1/pose', self.on_pose, 10)
+        super().__init__('square_class')
+        #self.node = rclpy.create_node('square_class')
+        self.pub = self.create_publisher(Twist, '/turtle1/cmd_vel', 10)
+        self.create_subscription(Pose, '/turtle1/pose', self.on_pose, 10)
 
         self.pose = {'x': None, 'y': None, 'theta': None}
         self.turn_step = math.pi / 2
@@ -51,7 +53,7 @@ class Square:
         if self.phase == 'turn':
             error = normalize_angle(self.turn_goal - self.pose['theta'])
             if abs(error) < 0.01:
-                self.node.get_logger().info("Turn Done. Now Driving")
+                self.get_logger().info("Turn Done. Now Driving")
                 self.start_x = self.pose['x']
                 self.start_y = self.pose['y']
                 self.phase = 'drive'
@@ -65,7 +67,7 @@ class Square:
             error = self.distance - travelled
             if error < 0.03:
                 self.sides_done += 1
-                self.node.get_logger().info(f"Arrived(side {self.sides_done}/4)")
+                self.get_logger().info(f"Arrived(side {self.sides_done}/4)")
                 self.turn_goal = normalize_angle(self.turn_goal + self.turn_step)
                 self.phase = 'turn'
             else:
@@ -77,10 +79,11 @@ def main():
     rclpy.init()
     square = Square()
     while rclpy.ok() and square.sides_done < 4:
-        rclpy.spin_once(square.node, timeout_sec=0.05)
+        rclpy.spin_once(square, timeout_sec=0.05)
         square.step()
+    print(f"Distance {math.sqrt((square.first_x - square.pose['x'])**2 + (square.first_y - square.pose['y'])**2)}")
     square.pub.publish(Twist())
-    square.node.destroy_node()
+    square.destroy_node()
     rclpy.shutdown()
 
 main()
