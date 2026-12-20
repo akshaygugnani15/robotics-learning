@@ -10,12 +10,15 @@ def normalize_angle(angle):
         angle += 2.0 * math.pi
     return angle
 
-class shape:
-    def __init__(self, node_name: str = 'shapes_class', distance: float = 3.0):
+class Shape:
+    def __init__(self, sides, node_name = 'shape', distance = 3.0):
         self.node = rclpy.create_node(node_name)
         self.pub = self.node.create_publisher(Twist, '/turtle1/cmd_vel', 10)
         self.node.create_subscription(Pose, '/turtle1/pose', self.on_pose, 10)
 
+        self.sides = sides
+        self.turn_step = 2 * math.pi / sides
+        
         self.pose = {'x': None, 'y': None, 'theta': None}
         self.distance = distance
         self.turn_gain = 2.0
@@ -37,9 +40,7 @@ class shape:
     def stop(self):
         self.pub.publish(Twist())
 
-    def step(self, angle_multiplier, total_sides):
-        self.turn_step = math.pi * angle_multiplier
-
+    def step(self):
         if self.pose['theta'] is None:
             return
 
@@ -67,7 +68,7 @@ class shape:
             error = self.distance - travelled
             if error < 0.03:
                 self.sides_done += 1
-                self.node.get_logger().info(f"Arrived(side {self.sides_done}/{total_sides})")
+                self.node.get_logger().info(f"Arrived side {self.sides_done}/{self.sides}")
                 self.turn_goal = normalize_angle(self.turn_goal + self.turn_step)
                 self.phase = 'turn'
             else:
@@ -77,15 +78,16 @@ class shape:
 
 def main():
     rclpy.init()
-    square = shape()
-    hexagon = shape()
+    square = Shape(4)
+    hexagon = Shape(6, node_name= 'hexagon')
     while rclpy.ok():
         while square.sides_done < 4:
             rclpy.spin_once(square.node, timeout_sec=0.05)
-            square.step(1/2,4)
+            square.step()
         while hexagon.sides_done < 6:
             rclpy.spin_once(hexagon.node, timeout_sec=0.05)
-            hexagon.step(1/3, 6)
+            hexagon.step()
+        
     square.pub.publish(Twist())
     square.node.destroy_node()
     rclpy.shutdown()
