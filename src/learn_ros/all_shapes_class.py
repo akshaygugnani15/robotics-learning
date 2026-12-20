@@ -13,10 +13,13 @@ def normalize_angle(angle):
 
 class Shape:
     def __init__(self, sides, node_name = 'shape', distance = 3.0, start_pose = (6.54, 1.0, 0.0)):
+        self.node_name = node_name
         self.node = rclpy.create_node(node_name)
         self.pub = self.node.create_publisher(Twist, '/turtle1/cmd_vel', 10)
         self.node.create_subscription(Pose, '/turtle1/pose', self.on_pose, 10)
 
+        self.node_name = node_name
+        
         self.teleport_client = self.node.create_client(TeleportAbsolute, '/turtle1/teleport_absolute')
         self.pen_client = self.node.create_client(SetPen, '/turtle1/set_pen')
         self.target_start = start_pose
@@ -131,6 +134,7 @@ def main():
                 rclpy.spin_once(s.node, timeout_sec=0.05)
                 s.step()
                 if s.sides_done == s.sides:
+                    print(f"Deviance for {s.node_name}={math.sqrt((s.first_x - s.pose['x'])**2 + (s.first_y - s.pose['y'])**2)}")
                     s.stop()
                 break
     for s in shapes:
@@ -138,21 +142,4 @@ def main():
         s.node.destroy_node()
 
     rclpy.shutdown()
-
-    """
-    square = Shape(4)
-    hexagon = Shape(6, node_name= 'hexagon')
-    while rclpy.ok():
-        while square.sides_done < 4:
-            rclpy.spin_once(square.node, timeout_sec=0.05)
-            square.step()
-        while hexagon.sides_done < 6:
-            rclpy.spin_once(hexagon.node, timeout_sec=0.05)
-            hexagon.step()
-        
-    square.pub.publish(Twist())
-    square.node.destroy_node()
-    rclpy.shutdown()
-    """
-
 main()
